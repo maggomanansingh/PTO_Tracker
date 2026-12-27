@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><title>PTO Tracker</title>
+<style>body{font:16px system-ui;max-width:760px;margin:2rem auto;padding:0 1rem}input,select,button{font:inherit;padding:.4rem;margin:.2rem}li{margin:.4rem 0}</style>
+<h1>PTO Tracker</h1><p id=msg></p>
+<form id=login><input name=email type=email placeholder=Email required><input name=password type=password placeholder=Password required><button>Log in</button></form>
+<main id=app hidden><button id=out>Log out</button><p id=bal></p>
+<form id=apply><select name=typeId></select><input name=from type=date required><input name=to type=date required><input name=reason placeholder=Reason><button>Apply</button></form>
+<form id=add><input name=name placeholder=Name required><input name=email type=email placeholder=Email required><input name=password type=password placeholder="Password (8+)" required><button>Add employee</button></form>
+<ul id=list></ul></main><script src=app.js></script>
