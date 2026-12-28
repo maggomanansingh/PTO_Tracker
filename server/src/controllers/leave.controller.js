@@ -79,7 +79,7 @@ const createLeave = asyncHandler(async (req, res) => {
 
         // 3. Check leave type
         const leaveTypeResult = await client.query(
-            `SELECT id, annual_quota
+            `SELECT id, name, annual_quota
              FROM leave_types
              WHERE id = $1`,
             [numericLeaveTypeId]
@@ -206,7 +206,7 @@ const createLeave = asyncHandler(async (req, res) => {
 
         Employee: ${employee.name}
         Email: ${employee.email}
-        Leave Type: ${leaveTypeId}
+        Leave Type: ${leaveTypeResult.rows[0].name}
         From: ${fromDate}
         To: ${toDate}
         Reason: ${reason}
