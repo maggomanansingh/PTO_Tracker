@@ -2,7 +2,9 @@ import { Router } from "express";
 
 import {
     createLeave,
-    getAllLeaves
+    getAllLeaves,
+    updateLeaveStatus,
+    getMyLeaves
 } from "../controllers/leave.controller.js";
 
 import { verifyJWT } from "../middlewares/auth.middleware.js";
@@ -13,10 +15,18 @@ const router = Router();
 // All leave routes require authentication
 router.use(verifyJWT);
 
-// HR can view all leave requests
+// HR routes
 router.get("/", authorizeRoles("hr"), getAllLeaves);
 
-// Employees can submit leave requests
+router.patch(
+    "/:leaveId/status",
+    authorizeRoles("hr"),
+    updateLeaveStatus
+);
+
+// Employee route
 router.post("/", createLeave);
+router.get("/my-requests", authorizeRoles("employee"), getMyLeaves);
+
 
 export default router;

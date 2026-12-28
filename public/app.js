@@ -1,41 +1,66 @@
-
-const $ = (id) => document.getElementById(id);
-
 const API_URL = "/api/v1";
 
-let currentUser = null;
+const refreshLeavesButton = document.getElementById("refreshLeavesButton");
+const leaveRequestsBody = document.getElementById("leaveRequestsBody");
+const hrMessage = document.getElementById("hrMessage");
 
-// Display messages
-const showMessage = (message) => {
-    $("message").textContent = message;
+const refreshMyLeavesButton = document.getElementById("refreshMyLeavesButton");
+const myLeavesBody = document.getElementById("myLeavesBody");
+const myLeavesMessage = document.getElementById("myLeavesMessage");
+
+const message = document.getElementById("message");
+const authSection = document.getElementById("authSection");
+const appSection = document.getElementById("appSection");
+
+const loginForm = document.getElementById("loginForm");
+const registerForm = document.getElementById("registerForm");
+const leaveForm = document.getElementById("leaveForm");
+
+const userName = document.getElementById("userName");
+const userRole = document.getElementById("userRole");
+const logoutButton = document.getElementById("logoutButton");
+
+const leaveSection = document.getElementById("leaveSection");
+const hrSection = document.getElementById("hrSection");
+
+const showMessage = (text, isError = false) => {
+    message.textContent = text;
+    message.style.color = isError ? "red" : "green";
 };
 
-// API request handler
-const api = async (endpoint, method = "GET", body = null, retry = true) => {
-    const options = {
-        method,
+const apiRequest = async (endpoint, options = {}) => {
+    let response = await fetch(`${API_URL}${endpoint}`, {
+        ...options,
         credentials: "same-origin",
-        headers: {}
-    };
+        headers: {
+            "Content-Type": "application/json",
+            ...options.headers
+        }
+    });
 
-    if (body) {
-        options.headers["Content-Type"] = "application/json";
-        options.body = JSON.stringify(body);
+    // Retry once if the access token has expired
+    if (response.status === 401 && endpoint !== "/auth/refresh-token") {
+        const refreshResponse = await fetch(
+            `${API_URL}/auth/refresh-token`,
+            {
+                method: "POST",
+                credentials: "same-origin"
+            }
+        );
+
+        if (refreshResponse.ok) {
+            response = await fetch(`${API_URL}${endpoint}`, {
+                ...options,
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                    ...options.headers
+                }
+            });
+        }
     }
 
-    const response = await fetch(`${API_URL}${endpoint}`, options);
-
-    const result = await response.json().catch(() => ({}));
-
-    // Try refreshing the access token once
-    if (
-        response.status === 401 &&
-        retry &&
-        !["/auth/login", "/auth/register", "/auth/refresh-token"].includes(endpoint)
-    ) {
-        await refreshSession();
-        return api(endpoint, method, body, false);
-    }
+    const result = await response.json();
 
     if (!response.ok) {
         throw new Error(result.message || "Something went wrong");
@@ -44,142 +69,281 @@ const api = async (endpoint, method = "GET", body = null, retry = true) => {
     return result;
 };
 
-// Restore session using refresh token
-const refreshSession = async () => {
-    const result = await api(
-        "/auth/refresh-token",
-        "POST",
-        null,
-        false
-    );
+const showDashboard = (user) => {
+    authSection.classList.add("hidden");
+    appSection.classList.remove("hidden");
 
-    return result.data;
-};
+    userName.textContent = user.name;
+    userRole.textContent = user.role;
 
-// Show application after authentication
-const showApplication = (user) => {
-    currentUser = user;
+    leaveSection.classList.toggle("hidden", user.role !== "employee");
+    hrSection.classList.toggle("hidden", user.role !== "hr");
 
-    $("authSection").classList.add("hidden");
-    $("appSection").classList.remove("hidden");
-
-    $("userName").textContent = user.name;
-    $("userRole").textContent = user.role;
+    if (user.role === "hr") {
+        fetchLeaveRequests();
+    }
 
     if (user.role === "employee") {
-        $("leaveSection").classList.remove("hidden");
-        $("hrSection").classList.add("hidden");
-    } else {
-        $("leaveSection").classList.add("hidden");
-        $("hrSection").classList.remove("hidden");
+        fetchMyLeaves();
     }
-
-    showMessage("");
 };
 
+const showAuth = () => {
+    appSection.classList.add("hidden");
+    authSection.classList.remove("hidden");
+};
+
+const fetchLeaveRequests = async () => {
+    try {
+        hrMessage.textContent = "Loading requests...";
+
+        const result = await apiRequest("/leaves");
+        const requests = result.data;
+
+        leaveRequestsBody.innerHTML = "";
+
+        if (requests.length === 0) {
+            leaveRequestsBody.innerHTML = `
+                <tr>
+                    <td colspan="10">No leave requests found.</td>
+                </tr>
+            `;
+
+            hrMessage.textContent = "";
+            return;
+        }
+
+        requests.forEach((request) => {
+            const row = document.createElement("tr");
+
+            const values = [
+                request.employee_name,
+                request.employee_email,
+                request.leave_type,
+                request.from_date,
+                request.to_date,
+                request.days,
+                request.reason || "-",
+                request.status,
+                new Date(request.created_at).toLocaleString()
+            ];
+
+            values.forEach((value) => {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+
+            // Action column
+            const actionCell = document.createElement("td");
+
+            if (request.status === "pending") {
+                const approveButton = document.createElement("button");
+                approveButton.textContent = "Approve";
+
+                approveButton.addEventListener("click", () => {
+                    updateLeaveStatus(request.id, "approved");
+                });
+
+                const rejectButton = document.createElement("button");
+                rejectButton.textContent = "Reject";
+
+                rejectButton.addEventListener("click", () => {
+                    updateLeaveStatus(request.id, "rejected");
+                });
+
+                actionCell.append(approveButton, rejectButton);
+            } else {
+                actionCell.textContent = "No action";
+            }
+
+            row.appendChild(actionCell);
+            leaveRequestsBody.appendChild(row);
+        });
+
+        hrMessage.textContent = "Leave requests loaded successfully.";
+
+    } catch (error) {
+        hrMessage.textContent = error.message;
+    }
+};
+
+// Employee: Fetch own leave history
+const fetchMyLeaves = async () => {
+    try {
+        myLeavesMessage.textContent = "Loading leave history...";
+
+        const result = await apiRequest("/leaves/my-requests");
+        const requests = result.data;
+
+        myLeavesBody.innerHTML = "";
+
+        if (requests.length === 0) {
+            myLeavesBody.innerHTML = `
+                <tr>
+                    <td colspan="7">No leave requests found.</td>
+                </tr>
+            `;
+
+            myLeavesMessage.textContent = "";
+            return;
+        }
+
+        requests.forEach((request) => {
+            const row = document.createElement("tr");
+
+            const values = [
+                request.leave_type,
+                request.from_date,
+                request.to_date,
+                request.days,
+                request.reason || "-",
+                request.status,
+                new Date(request.created_at).toLocaleString()
+            ];
+
+            values.forEach((value) => {
+                const cell = document.createElement("td");
+                cell.textContent = value;
+                row.appendChild(cell);
+            });
+
+            myLeavesBody.appendChild(row);
+        });
+
+        myLeavesMessage.textContent = "Leave history loaded successfully.";
+
+    } catch (error) {
+        myLeavesMessage.textContent = error.message;
+    }
+};
+
+const updateLeaveStatus = async (leaveId, status) => {
+    const confirmed = confirm(
+        `Are you sure you want to ${status} this leave request?`
+    );
+
+    if (!confirmed) return;
+
+    try {
+        hrMessage.textContent = "Updating leave request...";
+
+        await apiRequest(`/leaves/${leaveId}/status`, {
+            method: "PATCH",
+            body: JSON.stringify({ status })
+        });
+
+        hrMessage.textContent = `Leave request ${status} successfully.`;
+
+        await fetchLeaveRequests();
+
+    } catch (error) {
+        hrMessage.textContent = error.message;
+    }
+};
+
+refreshLeavesButton.addEventListener("click", fetchLeaveRequests);
+
+refreshMyLeavesButton.addEventListener("click", fetchMyLeaves);
+
 // Login
-$("loginForm").addEventListener("submit", async (event) => {
+loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     try {
-        const formData = Object.fromEntries(
-            new FormData(event.target)
-        );
+        const formData = new FormData(loginForm);
 
-        const result = await api(
-            "/auth/login",
-            "POST",
-            formData,
-            false
-        );
+        const result = await apiRequest("/auth/login", {
+            method: "POST",
+            body: JSON.stringify({
+                email: formData.get("email"),
+                password: formData.get("password")
+            })
+        });
 
-        showApplication(result.data.user);
-
-        event.target.reset();
-
+        showDashboard(result.data.user);
+        showMessage("Login successful");
     } catch (error) {
-        showMessage(error.message);
+        showMessage(error.message, true);
     }
 });
 
-// Employee registration
-$("registerForm").addEventListener("submit", async (event) => {
+// Registration
+registerForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     try {
-        const formData = Object.fromEntries(
-            new FormData(event.target)
-        );
+        const formData = new FormData(registerForm);
 
-        await api(
-            "/auth/register",
-            "POST",
-            formData,
-            false
-        );
+        await apiRequest("/auth/register", {
+            method: "POST",
+            body: JSON.stringify({
+                name: formData.get("name"),
+                email: formData.get("email"),
+                password: formData.get("password")
+            })
+        });
 
-        showMessage("Registration successful. Please login.");
-
-        event.target.reset();
-
+        showMessage("Registration successful. Please log in.");
+        registerForm.reset();
     } catch (error) {
-        showMessage(error.message);
+        showMessage(error.message, true);
     }
 });
 
-// Submit leave request
-$("leaveForm").addEventListener("submit", async (event) => {
+// Employee: Submit leave request
+leaveForm.addEventListener("submit", async (event) => {
     event.preventDefault();
 
     try {
-        const formData = Object.fromEntries(
-            new FormData(event.target)
-        );
+        const formData = new FormData(leaveForm);
 
-        formData.leaveTypeId = Number(formData.leaveTypeId);
+        await apiRequest("/leaves", {
+            method: "POST",
+            body: JSON.stringify({
+                leaveTypeId: Number(formData.get("leaveTypeId")),
+                fromDate: formData.get("fromDate"),
+                toDate: formData.get("toDate"),
+                reason: formData.get("reason")
+            })
+        });
 
-        await api(
-            "/leaves",
-            "POST",
-            formData
-        );
-
-        showMessage("Leave request submitted successfully.");
-
-        event.target.reset();
-
+        showMessage("Leave request submitted successfully");
+        await fetchMyLeaves();
+        leaveForm.reset();
     } catch (error) {
-        showMessage(error.message);
+        showMessage(error.message, true);
     }
 });
 
 // Logout
-$("logoutButton").addEventListener("click", async () => {
+logoutButton.addEventListener("click", async () => {
     try {
-        await api("/auth/logout", "POST");
+        await apiRequest("/auth/logout", {
+            method: "POST"
+        });
 
-        currentUser = null;
-
-        $("appSection").classList.add("hidden");
-        $("authSection").classList.remove("hidden");
-
-        showMessage("Logged out successfully.");
-
+        showAuth();
+        showMessage("Logged out successfully");
     } catch (error) {
-        showMessage(error.message);
+        showMessage(error.message, true);
     }
 });
 
-// Restore previous login session
+// Restore existing session
 const initializeApp = async () => {
     try {
-        const data = await refreshSession();
+        const result = await apiRequest("/auth/refresh-token", {
+            method: "POST"
+        });
 
-        showApplication(data.user);
-
-    } catch (error) {
-        $("authSection").classList.remove("hidden");
-        $("appSection").classList.add("hidden");
+        if (result.data?.user) {
+            showDashboard(result.data.user);
+        } else {
+            showAuth();
+        }
+    } catch {
+        showAuth();
     }
 };
 
