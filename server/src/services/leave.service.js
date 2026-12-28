@@ -1,6 +1,7 @@
 import { pool } from "../config/database.js";
 import { ApiError } from "../utils/ApiError.js";
 
+// Existing date validation
 const isValidDate = (date) => {
     if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         return false;
@@ -16,6 +17,7 @@ const isValidDate = (date) => {
     );
 };
 
+// Employee submits a leave request
 const createLeaveRequest = async ({
     userId,
     leaveTypeId,
@@ -44,7 +46,6 @@ const createLeaveRequest = async ({
     try {
         await client.query("BEGIN");
 
-        // 1. Lock the employee's row
         const userResult = await client.query(
             `SELECT id, role
              FROM users
@@ -61,7 +62,6 @@ const createLeaveRequest = async ({
             throw new ApiError(403, "Only employees can request leave");
         }
 
-        // 2. Reject past dates
         const dateResult = await client.query(
             "SELECT CURRENT_DATE::text AS today"
         );
@@ -70,7 +70,6 @@ const createLeaveRequest = async ({
             throw new ApiError(400, "Leave cannot be requested for past dates");
         }
 
-        // 3. Check whether the leave type exists
         const leaveTypeResult = await client.query(
             `SELECT id, annual_quota
              FROM leave_types
@@ -84,8 +83,6 @@ const createLeaveRequest = async ({
 
         const annualQuota = leaveTypeResult.rows[0].annual_quota;
 
-        // 4. Calculate working days
-        // Exclude Saturdays, Sundays and company holidays
         const daysResult = await client.query(
             `SELECT COUNT(*)::int AS total_days
              FROM generate_series(
@@ -105,13 +102,9 @@ const createLeaveRequest = async ({
         const leaveDays = daysResult.rows[0].total_days;
 
         if (leaveDays === 0) {
-            throw new ApiError(
-                400,
-                "Selected dates contain no working days"
-            );
+            throw new ApiError(400, "Selected dates contain no working days");
         }
 
-        // 5. Check for overlapping pending or approved requests
         const overlapResult = await client.query(
             `SELECT EXISTS (
                 SELECT 1
@@ -131,7 +124,6 @@ const createLeaveRequest = async ({
             );
         }
 
-        // 6. Calculate already reserved/consumed leave days
         const balanceResult = await client.query(
             `SELECT COALESCE(SUM(days), 0)::int AS used_days
              FROM leave_requests
@@ -151,7 +143,6 @@ const createLeaveRequest = async ({
             );
         }
 
-        // 7. Insert the leave request
         const requestResult = await client.query(
             `INSERT INTO leave_requests (
                 user_id,
@@ -173,7 +164,6 @@ const createLeaveRequest = async ({
             ]
         );
 
-        // 8. Commit transaction
         await client.query("COMMIT");
 
         return requestResult.rows[0];
@@ -187,4 +177,32 @@ const createLeaveRequest = async ({
     }
 };
 
-export { createLeaveRequest };
+// HR fetches all employee leave requests
+const getAllLeaveRequests = async () => {
+    const result = await pool.query(
+        `SELECT
+            lr.id,
+            u.name AS employee_name,
+            u.email AS employee_email,
+            lt.name AS leave_type,
+            lr.from_date,
+            lr.to_date,
+            lr.days,
+            lr.reason,
+            lr.status,
+            lr.created_at
+         FROM leave_requests lr
+         INNER JOIN users u
+            ON lr.user_id = u.id
+         INNER JOIN leave_types lt
+            ON lr.leave_type_id = lt.id
+         ORDER BY lr.created_at DESC`
+    );
+
+    return result.rows;
+};
+
+export {
+    createLeaveRequest,
+    getAllLeaveRequests
+};
