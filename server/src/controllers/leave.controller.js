@@ -1,4 +1,5 @@
 import { pool } from "../config/database.js";
+import { sendEmail } from "../services/mail.service.js";
 
 import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
@@ -177,6 +178,47 @@ const createLeave = asyncHandler(async (req, res) => {
 
         await client.query("COMMIT");
 
+        // Notify HR about the new leave request
+        try {
+            const employeeResult = await pool.query(
+                "SELECT name, email FROM users WHERE id = $1",
+                [req.user.id]
+            );
+
+            const hrResult = await pool.query(
+                "SELECT email FROM users WHERE role = 'hr'"
+            );
+
+            const employee = employeeResult.rows[0];
+
+            const hrEmails = hrResult.rows
+                .map((hr) => hr.email)
+                .filter(Boolean);
+
+            if (hrEmails.length > 0) {
+                await sendEmail({
+                    to: hrEmails.join(","),
+                    subject: "New Leave Request Submitted",
+                    text: `
+        Hello HR,
+
+        A new leave request has been submitted.
+
+        Employee: ${employee.name}
+        Email: ${employee.email}
+        Leave Type: ${leaveTypeId}
+        From: ${fromDate}
+        To: ${toDate}
+        Reason: ${reason}
+
+        Please review the request in the HR dashboard.
+                    `
+                });
+            }
+        } catch (error) {
+            console.error("HR notification failed:", error.message);
+        }
+
         return res
             .status(201)
             .json(
@@ -282,6 +324,50 @@ const updateLeaveStatus = asyncHandler(async (req, res) => {
         );
 
         await client.query("COMMIT");
+
+        // Notify employee about the leave decision
+        try {
+            const result = await pool.query(
+                `SELECT
+                    u.name,
+                    u.email,
+                    lt.name AS leave_type,
+                    lr.from_date,
+                    lr.to_date,
+                    lr.days
+                FROM leave_requests lr
+                JOIN users u ON lr.user_id = u.id
+                JOIN leave_types lt ON lr.leave_type_id = lt.id
+                WHERE lr.id = $1`,
+                [leaveId]
+            );
+
+            const leave = result.rows[0];
+
+            if (leave?.email) {
+                await sendEmail({
+                    to: leave.email,
+                    subject: `Leave Request ${status}`,
+                    text: `
+        Hello ${leave.name},
+
+        Your leave request has been ${status}.
+
+        Leave Type: ${leave.leave_type}
+        From: ${leave.from_date}
+        To: ${leave.to_date}
+        Total Days: ${leave.days}
+
+        Please check your dashboard for details.
+
+        Regards,
+        HR Team
+                    `
+                });
+            }
+        } catch (error) {
+            console.error("Employee notification failed:", error.message);
+        }
 
         return res
             .status(200)
