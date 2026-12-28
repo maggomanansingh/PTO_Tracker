@@ -17,6 +17,7 @@ app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 
 // Cookie middleware
 app.use(cookieParser());
+app.use(express.static("public"));
 
 // Application routes
 app.use("/healthcheck", healthRouter);
