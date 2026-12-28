@@ -4,7 +4,7 @@ const router = Router()
 
 router.route('/').get(async (req,res)=>{
     return res.status(200).json({
-        sucess:true,
+        success:true,
         message:"Health check is Ok"
     })
 })
