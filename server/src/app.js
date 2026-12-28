@@ -3,6 +3,7 @@ import cookieParser from "cookie-parser";
 import helmet from "helmet";
 
 import healthRouter from "./routes/health.route.js";
+import leaveRouter from "./routes/leave.route.js";
 
 const app = express();
 
@@ -18,5 +19,6 @@ app.use(cookieParser());
 
 // Application routes
 app.use("/healthcheck", healthRouter);
+app.use("/api/v1/leaves", leaveRouter);
 
 export { app };
