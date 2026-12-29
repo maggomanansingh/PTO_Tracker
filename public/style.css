@@ -1,3 +1,4 @@
+
 :root {
     --blue: #3157d5;
     --blue-dark: #2445b7;
@@ -386,28 +387,106 @@ td button {
     }
 }
 
-/* css for pagination  */
+/* Keep the HR request table within the dashboard card on desktop */
+#hrSection .table-wrap {
+    overflow-x: hidden;
+}
+
+#hrSection table {
+    min-width: 0;
+    width: 100%;
+    table-layout: fixed;
+    font-size: 12px;
+}
+
+#hrSection th,
+#hrSection td {
+    padding: 11px 7px;
+    overflow-wrap: anywhere;
+}
+
+#hrSection th:nth-child(1) {
+    width: 9%;
+}
+
+#hrSection th:nth-child(2) {
+    width: 14%;
+}
+
+#hrSection th:nth-child(3) {
+    width: 8%;
+}
+
+#hrSection th:nth-child(4),
+#hrSection th:nth-child(5) {
+    width: 9%;
+}
+
+#hrSection th:nth-child(6) {
+    width: 5%;
+}
+
+#hrSection th:nth-child(7) {
+    width: 8%;
+}
+
+#hrSection th:nth-child(8) {
+    width: 8%;
+}
+
+#hrSection th:nth-child(9) {
+    width: 12%;
+}
+
+#hrSection th:nth-child(10) {
+    width: 10%;
+}
+
+#hrSection #leaveRequestsBody td:last-child {
+    display: table-cell;
+    min-width: 0;
+}
+
+#hrSection #leaveRequestsBody td:last-child button {
+    display: inline-block;
+    margin: 2px 1px;
+    padding: 5px 6px;
+    font-size: 11px;
+}
+
+@media (max-width: 760px) {
+    #hrSection .table-wrap {
+        overflow-x: auto;
+    }
+
+    #hrSection table {
+        min-width: 760px;
+        table-layout: auto;
+    }
+}
+
+        /* css for pagination  */
 .pagination {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 12px;
-    margin-top: 18px;
-    flex-wrap: wrap;
+display: flex;
+justify-content: flex-end;
+align-items: center;
+gap: 12px;
+margin-top: 18px;
+flex-wrap: wrap;
 }
 
 .pagination-info {
-    color: var(--muted);
-    font-size: 13px;
+color: var(--muted);
+font-size: 13px;
 }
 
 .pagination button {
-    min-height: 34px;
-    padding: 6px 12px;
+min-height: 34px;
+padding: 6px 12px;
 }
 
 .pagination button:disabled {
-    background: #cbd5e1;
-    color: #64748b;
-    cursor: not-allowed;
+background: #cbd5e1;
+color: #64748b;
+cursor: not-allowed;
 }
