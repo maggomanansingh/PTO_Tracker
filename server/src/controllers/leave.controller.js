@@ -244,6 +244,7 @@ const getAllLeaves = asyncHandler(async (req, res) => {
     const result = await pool.query(
         `SELECT
             lr.id,
+            u.id AS employee_id,
             u.name AS employee_name,
             u.email AS employee_email,
             lt.name AS leave_type,
