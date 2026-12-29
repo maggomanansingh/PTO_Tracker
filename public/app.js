@@ -144,22 +144,35 @@ const fetchLeaveRequests = async () => {
         hrMessage.textContent = "Loading requests...";
 
         const result = await apiRequest("/leaves");
-        const requests = result.data;
+        hrRequests = result.data;
+
+        const totalPages = Math.ceil(hrRequests.length / PAGE_SIZE);
+        hrCurrentPage = Math.min(
+            hrCurrentPage,
+            Math.max(totalPages, 1)
+        );
 
         leaveRequestsBody.innerHTML = "";
 
-        if (requests.length === 0) {
+        if (hrRequests.length === 0) {
             leaveRequestsBody.innerHTML = `
                 <tr>
                     <td colspan="10">No leave requests found.</td>
                 </tr>
             `;
 
+            document.getElementById("leaveRequestsPagination").innerHTML = "";
             hrMessage.textContent = "";
             return;
         }
 
-        requests.forEach((request) => {
+        const startIndex = (hrCurrentPage - 1) * PAGE_SIZE;
+        const paginatedRequests = hrRequests.slice(
+            startIndex,
+            startIndex + PAGE_SIZE
+        );
+
+        paginatedRequests.forEach((request) => {
             const row = document.createElement("tr");
 
             const values = [
@@ -180,7 +193,6 @@ const fetchLeaveRequests = async () => {
                 row.appendChild(cell);
             });
 
-            // Action column
             const actionCell = document.createElement("td");
 
             if (request.status === "pending") {
@@ -207,6 +219,16 @@ const fetchLeaveRequests = async () => {
             leaveRequestsBody.appendChild(row);
         });
 
+        renderPagination(
+            "leaveRequestsPagination",
+            hrCurrentPage,
+            hrRequests.length,
+            (page) => {
+                hrCurrentPage = page;
+                fetchLeaveRequests();
+            }
+        );
+
         hrMessage.textContent = "Leave requests loaded successfully.";
 
     } catch (error) {
@@ -220,22 +242,35 @@ const fetchMyLeaves = async () => {
         myLeavesMessage.textContent = "Loading leave history...";
 
         const result = await apiRequest("/leaves/my-requests");
-        const requests = result.data;
+        myLeaveRequests = result.data;
+
+        const totalPages = Math.ceil(myLeaveRequests.length / PAGE_SIZE);
+        myLeavesCurrentPage = Math.min(
+            myLeavesCurrentPage,
+            Math.max(totalPages, 1)
+        );
 
         myLeavesBody.innerHTML = "";
 
-        if (requests.length === 0) {
+        if (myLeaveRequests.length === 0) {
             myLeavesBody.innerHTML = `
                 <tr>
                     <td colspan="7">No leave requests found.</td>
                 </tr>
             `;
 
+            document.getElementById("myLeavesPagination").innerHTML = "";
             myLeavesMessage.textContent = "";
             return;
         }
 
-        requests.forEach((request) => {
+        const startIndex = (myLeavesCurrentPage - 1) * PAGE_SIZE;
+        const paginatedRequests = myLeaveRequests.slice(
+            startIndex,
+            startIndex + PAGE_SIZE
+        );
+
+        paginatedRequests.forEach((request) => {
             const row = document.createElement("tr");
 
             const values = [
@@ -256,6 +291,16 @@ const fetchMyLeaves = async () => {
 
             myLeavesBody.appendChild(row);
         });
+
+        renderPagination(
+            "myLeavesPagination",
+            myLeavesCurrentPage,
+            myLeaveRequests.length,
+            (page) => {
+                myLeavesCurrentPage = page;
+                fetchMyLeaves();
+            }
+        );
 
         myLeavesMessage.textContent = "Leave history loaded successfully.";
 
