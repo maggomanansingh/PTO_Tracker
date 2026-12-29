@@ -1,5 +1,13 @@
 const API_URL = "/api/v1";
 
+const PAGE_SIZE = 10;
+
+let hrRequests = [];
+let myLeaveRequests = [];
+
+let hrCurrentPage = 1;
+let myLeavesCurrentPage = 1;
+
 const refreshLeavesButton = document.getElementById("refreshLeavesButton");
 const leaveRequestsBody = document.getElementById("leaveRequestsBody");
 const hrMessage = document.getElementById("hrMessage");
@@ -67,6 +75,44 @@ const apiRequest = async (endpoint, options = {}) => {
     }
 
     return result;
+};
+
+const renderPagination = (
+    containerId,
+    currentPage,
+    totalItems,
+    onPageChange
+) => {
+    const container = document.getElementById(containerId);
+    const totalPages = Math.ceil(totalItems / PAGE_SIZE);
+
+    container.innerHTML = "";
+
+    if (totalPages <= 1) return;
+
+    const info = document.createElement("span");
+    info.className = "pagination-info";
+    info.textContent = `Page ${currentPage} of ${totalPages}`;
+
+    const previousButton = document.createElement("button");
+    previousButton.textContent = "Previous";
+    previousButton.className = "secondary-button";
+    previousButton.disabled = currentPage === 1;
+
+    previousButton.addEventListener("click", () => {
+        onPageChange(currentPage - 1);
+    });
+
+    const nextButton = document.createElement("button");
+    nextButton.textContent = "Next";
+    nextButton.className = "secondary-button";
+    nextButton.disabled = currentPage === totalPages;
+
+    nextButton.addEventListener("click", () => {
+        onPageChange(currentPage + 1);
+    });
+
+    container.append(previousButton, info, nextButton);
 };
 
 const showDashboard = (user) => {
