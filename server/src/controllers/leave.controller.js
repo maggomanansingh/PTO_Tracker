@@ -196,23 +196,84 @@ const createLeave = asyncHandler(async (req, res) => {
                 .filter(Boolean);
 
             if (hrEmails.length > 0) {
+                const dashboardUrl = `${process.env.FRONTEND_URL}/`;
+
+                const leaveReason = reason?.trim() || "Not provided";
+
                 await sendEmail({
                     to: hrEmails.join(","),
                     subject: "New Leave Request Submitted",
+
                     text: `
-        Hello HR,
+Hello HR,
 
-        A new leave request has been submitted.
+A new leave request has been submitted.
 
-        Employee: ${employee.name}
-        Email: ${employee.email}
-        Leave Type: ${leaveTypeResult.rows[0].name}
-        From: ${fromDate}
-        To: ${toDate}
-        Reason: ${reason}
+Employee: ${employee.name}
+Email: ${employee.email}
+Leave Type: ${leaveTypeResult.rows[0].name}
+From: ${fromDate}
+To: ${toDate}
+Reason: ${leaveReason}
 
-        Please review the request in the HR dashboard.
-                    `
+Please review the request in the HR dashboard.
+
+View HR Dashboard: ${dashboardUrl}
+            `,
+
+                    html: `
+                <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+                    <h2>New Leave Request Submitted</h2>
+
+                    <p>Hello HR,</p>
+
+                    <p>A new leave request has been submitted.</p>
+
+                    <table style="border-collapse: collapse; width: 100%; max-width: 500px;">
+                        <tr>
+                            <td style="padding: 8px; border: 1px solid #ddd;"><strong>Employee</strong></td>
+                            <td style="padding: 8px; border: 1px solid #ddd;">${employee.name}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 8px; border: 1px solid #ddd;"><strong>Email</strong></td>
+                            <td style="padding: 8px; border: 1px solid #ddd;">${employee.email}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 8px; border: 1px solid #ddd;"><strong>Leave Type</strong></td>
+                            <td style="padding: 8px; border: 1px solid #ddd;">${leaveTypeResult.rows[0].name}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 8px; border: 1px solid #ddd;"><strong>From</strong></td>
+                            <td style="padding: 8px; border: 1px solid #ddd;">${fromDate}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 8px; border: 1px solid #ddd;"><strong>To</strong></td>
+                            <td style="padding: 8px; border: 1px solid #ddd;">${toDate}</td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 8px; border: 1px solid #ddd;"><strong>Reason</strong></td>
+                            <td style="padding: 8px; border: 1px solid #ddd;">${leaveReason}</td>
+                        </tr>
+                    </table>
+
+                    <p>Please review this request in the HR dashboard.</p>
+
+                    <a href="${dashboardUrl}"
+                       style="
+                           display: inline-block;
+                           padding: 12px 20px;
+                           background-color: #2563eb;
+                           color: #ffffff;
+                           text-decoration: none;
+                           border-radius: 6px;
+                           font-weight: bold;
+                       ">
+                        View HR Dashboard
+                    </a>
+
+                    <p style="margin-top: 24px;">Regards,<br>PTO Tracker</p>
+                </div>
+            `
                 });
             }
         } catch (error) {
