@@ -47,6 +47,27 @@ tbody tr:hover{background:#fafcff}td button{min-height:32px;padding:6px 10px;fon
 .hidden{display:none!important}
 @media(max-width:760px){.auth-grid,.dashboard-grid{grid-template-columns:1fr}.page{padding-top:26px}.card{padding:20px}.dashboard-header{align-items:flex-start;padding:20px}}
 @media(max-width:480px){.topbar-inner,.page{width:calc(100% - 28px)}.topbar-note{display:none}.dashboard-header{flex-direction:column}.dashboard-header button,.section-top button{width:100%}.section-top{align-items:flex-start;flex-direction:column}}
+
+/* Keep the HR request table within the dashboard card on desktop */
+#hrSection .table-wrap { overflow-x: hidden; }
+#hrSection table { min-width: 0; width: 100%; table-layout: fixed; font-size: 12px; }
+#hrSection th, #hrSection td { padding: 11px 7px; overflow-wrap: anywhere; }
+#hrSection th:nth-child(1) { width: 9%; }
+#hrSection th:nth-child(2) { width: 14%; }
+#hrSection th:nth-child(3) { width: 8%; }
+#hrSection th:nth-child(4), #hrSection th:nth-child(5) { width: 9%; }
+#hrSection th:nth-child(6) { width: 5%; }
+#hrSection th:nth-child(7) { width: 8%; }
+#hrSection th:nth-child(8) { width: 8%; }
+#hrSection th:nth-child(9) { width: 12%; }
+#hrSection th:nth-child(10) { width: 10%; }
+#hrSection #leaveRequestsBody td:last-child { display: table-cell; min-width: 0; }
+#hrSection #leaveRequestsBody td:last-child button { display: inline-block; margin: 2px 1px; padding: 5px 6px; font-size: 11px; }
+@media (max-width: 760px) {
+    #hrSection .table-wrap { overflow-x: auto; }
+    #hrSection table { min-width: 760px; table-layout: auto; }
+}
+
 </style>
 </head>
 <body>
