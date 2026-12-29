@@ -123,3 +123,9 @@ VALUES
     ('2027-01-26', 'Republic Day'),
     ('2027-08-15', 'Independence Day'),
     ('2027-10-02', 'Gandhi Jayanti');
+
+
+CREATE TABLE IF NOT EXISTS daily_hr_email_logs (
+    summary_date DATE PRIMARY KEY,
+    sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
