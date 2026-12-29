@@ -129,8 +129,16 @@
                             <h2>Leave requests</h2>
                             <p style="margin:5px 0 0;color:#64748b;font-size:14px">Review and manage employee time-off
                                 requests.</p>
-                        </div><button class="secondary-button" type="button" id="refreshLeavesButton">Refresh
-                            requests</button>
+                        </div>
+                        <div>
+                            <button class="secondary-button" type="button" id="downloadExcelButton">
+                                Download Excel
+                            </button>
+
+                            <button class="secondary-button" type="button" id="refreshLeavesButton">
+                                Refresh requests
+                            </button>
+                        </div>
                     </div>
                     <p id="hrMessage" role="status" aria-live="polite"></p>
                     <div class="table-wrap">
@@ -161,6 +169,7 @@
             </section>
         </main>
     </main>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="/app.js"></script>
 </body>
 

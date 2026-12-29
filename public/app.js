@@ -9,6 +9,7 @@ let hrCurrentPage = 1;
 let myLeavesCurrentPage = 1;
 
 const refreshLeavesButton = document.getElementById("refreshLeavesButton");
+const downloadExcelButton = document.getElementById("downloadExcelButton");
 const leaveRequestsBody = document.getElementById("leaveRequestsBody");
 const hrMessage = document.getElementById("hrMessage");
 
@@ -236,6 +237,47 @@ const fetchLeaveRequests = async () => {
     }
 };
 
+const downloadLeaveRequestsExcel = () => {
+    if (hrRequests.length === 0) {
+        hrMessage.textContent = "No leave requests available to download.";
+        return;
+    }
+
+    const excelData = hrRequests.map((request) => ({
+        "Employee Name": request.employee_name,
+        "Employee ID": request.employee_id,
+        "Employee Email": request.employee_email,
+        "From Date": request.from_date,
+        "To Date": request.to_date,
+        "Reason": request.reason || "-",
+        "Status": request.status
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(excelData);
+
+    worksheet["!cols"] = [
+        { wch: 22 },
+        { wch: 15 },
+        { wch: 30 },
+        { wch: 15 },
+        { wch: 15 },
+        { wch: 35 },
+        { wch: 15 }
+    ];
+
+    const workbook = XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(
+        workbook,
+        worksheet,
+        "Leave Requests"
+    );
+
+    XLSX.writeFile(workbook, "PTO_Leave_Requests.xlsx");
+
+    hrMessage.textContent = "Excel file downloaded successfully.";
+};
+
 // Employee: Fetch own leave history
 const fetchMyLeaves = async () => {
     try {
@@ -334,6 +376,8 @@ const updateLeaveStatus = async (leaveId, status) => {
 };
 
 refreshLeavesButton.addEventListener("click", fetchLeaveRequests);
+
+downloadExcelButton.addEventListener("click", downloadLeaveRequestsExcel);
 
 refreshMyLeavesButton.addEventListener("click", fetchMyLeaves);
 
