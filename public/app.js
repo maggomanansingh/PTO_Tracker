@@ -32,6 +32,57 @@ const logoutButton = document.getElementById("logoutButton");
 const leaveSection = document.getElementById("leaveSection");
 const hrSection = document.getElementById("hrSection");
 
+// Handle unexpected JavaScript errors
+window.addEventListener("error", (event) => {
+    console.error("Frontend error:", event.error);
+
+    showGlobalError(
+        "Something went wrong. Please refresh the page and try again."
+    );
+});
+
+// Handle unhandled Promise rejections
+window.addEventListener("unhandledrejection", (event) => {
+    console.error("Unhandled promise rejection:", event.reason);
+
+    showGlobalError(
+        "An unexpected operation failed. Please try again."
+    );
+});
+
+// Display a global error message
+function showGlobalError(message) {
+    // Remove any previously displayed global error
+    const existingError = document.getElementById("globalErrorMessage");
+
+    if (existingError) {
+        existingError.remove();
+    }
+
+    const errorContainer = document.createElement("div");
+
+    errorContainer.id = "globalErrorMessage";
+    errorContainer.className = "global-error-message";
+    errorContainer.setAttribute("role", "alert");
+    errorContainer.setAttribute("aria-live", "assertive");
+
+    const errorText = document.createElement("span");
+    errorText.textContent = message;
+
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.textContent = "×";
+    closeButton.setAttribute("aria-label", "Dismiss error");
+
+    closeButton.addEventListener("click", () => {
+        errorContainer.remove();
+    });
+
+    errorContainer.append(errorText, closeButton);
+
+    document.body.appendChild(errorContainer);
+}
+
 const showMessage = (text, isError = false) => {
     message.textContent = text;
     message.style.color = isError ? "red" : "green";
@@ -69,10 +120,18 @@ const apiRequest = async (endpoint, options = {}) => {
         }
     }
 
-    const result = await response.json();
+    let result;
+
+    try {
+        result = await response.json();
+    } catch {
+        throw new Error(
+            "Unable to process the server response. Please check the backend connection."
+        );
+    }
 
     if (!response.ok) {
-        throw new Error(result.message || "Something went wrong");
+        throw new Error(result.message || "Something went wrong.");
     }
 
     return result;
